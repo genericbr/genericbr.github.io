@@ -21,7 +21,7 @@ if (existing) {
   await rm(destination, { recursive: true });
 }
 await mkdir(destination, { recursive: true });
-for (const name of ['index.html', '404.html', 'style.css', 'dashboard.html', 'dashboard.css', 'dashboard-settings.css', 'dashboard-analytics.css', 'config.js', 'robots.txt', 'llms.txt', 'js', 'images']) {
+for (const name of ['index.html', '404.html', 'style.css', 'dashboard.html', 'dashboard.css', 'dashboard-settings.css', 'dashboard-analytics.css', 'config.js', 'robots.txt', 'llms.txt', 'googleb994b382b2e8a23a.html', 'js', 'images']) {
   await cp(resolve(root, name), resolve(destination, name), { recursive: true });
 }
 await mkdir(resolve(destination, 'data'), { recursive: true });
