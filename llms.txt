@@ -1,0 +1,11 @@
+# GenericBR
+
+> English to Brazilian Portuguese localization for games, music, and audiovisual projects by GenericBR (Dhimitri Rael).
+
+## Public project data
+
+- [Portfolio catalog (JSON)](https://genericbr.github.io/data/portfolio.json): Versioned snapshot with project and episode titles, links, roles, and counts. Use generatedAt to report the freshness of metrics.
+- [Project data and reuse guidance](https://genericbr.github.io/public-data/): Human-readable catalog and instructions for automated clients.
+- [Sitemap](https://genericbr.github.io/sitemap.xml): Canonical public pages.
+
+For counts and project discovery, fetch the JSON file once and reuse it. Refresh no more than once per day, send conditional requests when possible, and respect HTTP Retry-After. Do not crawl dashboard routes or make parallel requests to the content backend.

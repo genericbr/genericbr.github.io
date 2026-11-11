@@ -314,7 +314,6 @@
     byId('footer-year').textContent = new Date().getFullYear();
     byId('about-name').textContent = cfg.name || 'GenericBR';
     byId('about-bio').textContent = cfg.bio || '';
-    document.title = (cfg.name || 'GenericBR') + ' · EN → PT-BR Localizer';
     byId('profile-handle').textContent = cfg.handle || '';
     const avatar = byId('profile-avatar');
     avatar.innerHTML = '<span>' + esc((cfg.name || 'G').charAt(0)) + '</span>' + (safeUrl(cfg.avatar) ? '<img src="' + esc(safeUrl(cfg.avatar)) + '" alt="' + esc(cfg.name) + '">' : '');

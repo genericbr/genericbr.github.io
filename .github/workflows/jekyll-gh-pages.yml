@@ -3,6 +3,8 @@ name: Deploy static site to GitHub Pages
 on:
   push:
     branches: ["main"]
+  schedule:
+    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -29,10 +31,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Check and build
+      - name: Check public site
         run: |
           npm run check
-          npm run build
+          node --test tests/public-catalog.test.mjs
+
+      - name: Refresh public project data
+        continue-on-error: ${{ github.event_name == 'push' }}
+        run: node scripts/refresh-catalog.mjs
+
+      - name: Build static site
+        run: npm run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
