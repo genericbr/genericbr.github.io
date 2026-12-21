@@ -36,20 +36,16 @@
     const parsed = new Date(value);
     return value && Number.isFinite(parsed.getTime()) ? new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short' }).format(parsed) : '';
   }
-  const localArtwork = new Map(
-    ['uyP399u', 'UfZ2CJb', 'UR72bu1', '3SYmuVy', 'rnDOaMH', 'dWYN3D4'].map(id =>
-      ['https://i.imgur.com/' + id + '.png', '/images/lured-in/' + id + '.png'])
-  );
   function gameArtwork(value) {
     const url = safeUrl(value);
-    return localArtwork.get(url) || url;
+    return PortfolioAPI.artwork(url);
   }
   function creditsPhoto(value) {
     const original = safeUrl(value);
     if (!original) return '';
     const page = original.match(/^https?:\/\/(?:www\.)?imgur\.com\/([a-zA-Z0-9]+)\/?(?:[?#].*)?$/);
     const src = page ? 'https://i.imgur.com/' + page[1] + '.png' : gameArtwork(original);
-    return '<a href="' + esc(original) + '" target="_blank" rel="noopener noreferrer"><img referrerpolicy="no-referrer" src="' + esc(src) + '" alt="Game credits"><span>Open credits image ↗</span></a>';
+    return '<a href="' + esc(src.startsWith('/images/') ? src : original) + '" target="_blank" rel="noopener noreferrer"><img referrerpolicy="no-referrer" src="' + esc(src) + '" alt="Game credits"><span>Open credits image ↗</span></a>';
   }
   function gameImage(game) {
     return gameArtwork(game.cover || (/^\d+$/.test(String(game.appId)) ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + game.appId + '/header.jpg' : '') || game.poster);

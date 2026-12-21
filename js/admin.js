@@ -128,7 +128,7 @@ async function operation(form, task) {
   }
 }
 function imageField(name, title, value = "", purpose, extra = "", context = "") {
-  const url = safeURL(value), attr = context ? 'data-episode-field="' + esc(name) + '"' : 'name="' + esc(name) + '"';
+  const url = PortfolioAPI.artwork(safeURL(value)), attr = context ? 'data-episode-field="' + esc(name) + '"' : 'name="' + esc(name) + '"';
   return '<div class="media-field" data-image-shape="' + (name === "poster" ? "poster" : "wide") + '"><label>' + esc(title) + "<input " + attr + ' type="url" value="' + esc(value) + '" ' + extra + '></label><div class="image-preview"' + (url ? "" : " hidden") + "><img " + (url ? 'src="' + esc(url) + '"' : "") + ' alt="" loading="lazy"></div><div class="media-actions"><label class="upload-control">Enviar imagem<input type="file" accept="' + imageAccept + '" data-upload-field="' + esc(name) + '" data-upload-purpose="' + esc(purpose) + '"' + (context ? ' data-upload-context="episode"' : "") + '></label><button type="button" class="secondary" data-pick-image="' + esc(name) + '">Escolher existente</button><button type="button" class="secondary" data-clear-image="' + esc(name) + '">Limpar</button></div><p class="upload-status" data-upload-status="' + esc(name) + '" role="status" aria-live="polite"></p></div>';
 }
 function episodeEditor(episode = {}, index = 0) {
@@ -359,7 +359,7 @@ function setInput(input, value) {
 function updateImage(input) {
   const preview = input.closest(".media-field")?.querySelector(".image-preview");
   if (!preview) return;
-  const url = safeURL(input.value);
+  const url = PortfolioAPI.artwork(safeURL(input.value));
   preview.hidden = !url;
   const image = preview.querySelector("img");
   if (url) { image.hidden = false; image.src = url; }

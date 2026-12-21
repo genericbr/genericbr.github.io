@@ -95,5 +95,12 @@
     pending.set(key, task);
     try { return await task; } finally { if (pending.get(key) === task) pending.delete(key); }
   }
-  global.PortfolioAPI = Object.freeze({ get, request, upload, clear, baseUrl: base });
+  const localArtwork = new Map(
+    ['uyP399u', 'UfZ2CJb', 'UR72bu1', '3SYmuVy', 'rnDOaMH', 'dWYN3D4', 'pU1AQWx'].map(id =>
+      ['https://i.imgur.com/' + id + '.png', '/images/lured-in/' + id + '.png'])
+  );
+  function artwork(url) {
+    return localArtwork.get(url) || url;
+  }
+  global.PortfolioAPI = Object.freeze({ artwork, get, request, upload, clear, baseUrl: base });
 })(window);
