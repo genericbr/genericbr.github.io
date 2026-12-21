@@ -15,17 +15,17 @@ const CONFIG = {
   name:    "GenericBR",
   handle:  "Dhimitri Rael",
   tagline: "English · Portuguese Translator",
-  bio:     "Specialized EN→PT-BR localizer for games, audiovisual, and music. Credits across indie animation, official lyric adaptations, and game localization.",
+  bio:     "I translate indie games from English into Brazilian Portuguese (PT-BR), review game localization and adapt Vocaloid and indie lyrics.",
 
   // ── Avatar (URL de imagem — pode ser do GitHub, imgur, etc.) ─
-  avatar: "https://genericbr.carrd.co/assets/images/image01.jpg?v=5985aec8",  // ex: "https://i.imgur.com/xxxx.jpg"
+  avatar: "",
 
   // ── Links ────────────────────────────────────────────────────
   links: {
     youtube:   "https://www.youtube.com/@GenericBR",   // canal (botão YouTube)
     discord:   "https://discord.gg/dst2C2yU6H",
     email:     "genericbr.business@gmail.com",
-    portfolio: "https://genericbr.carrd.co",
+    portfolio: "https://genericbr.github.io/",
   },
 
   // ── YouTube API (chave única para todas as playlists) ────────

@@ -393,3 +393,15 @@ html:has(.proof[open]) { overflow:hidden; }
   .watch-layout .episode-copy small { font-size:11px; }
   .series-overview { grid-template-columns:1.2fr 1fr; gap:25px; }
 }
+
+.service-links { margin-top:15px; font-size:12px; color:var(--muted); }
+.service-links a,.services a:not(.button) { color:var(--orange-bright); text-decoration:underline; text-underline-offset:3px; }
+.services { overflow-wrap:anywhere; }
+.services h1 { font-size:clamp(23px,4vw,31px); line-height:1.2; margin:20px 0 16px; }
+.services h2 { margin:24px 0 8px; font-size:17px; }
+.services p,.services li { line-height:1.7; color:var(--text); }
+.services ul { padding-left:20px; }
+.services li { margin:8px 0; }
+.services nav { display:flex; justify-content:space-between; font-size:13px; }
+.services .button { margin-top:14px; }
+.services .archive-note { margin-top:24px; color:var(--muted); font-size:12px; }

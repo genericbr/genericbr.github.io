@@ -5,7 +5,7 @@ import { escapeHtml, site } from './public-catalog.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const destination = resolve(root, 'dist');
-const html = await readFile(resolve(root, 'index.html'), 'utf8');
+let html = await readFile(resolve(root, 'index.html'), 'utf8');
 const catalog = JSON.parse(await readFile(resolve(root, 'data', 'portfolio.json'), 'utf8'));
 if (catalog.schemaVersion !== 1 || catalog.site !== site + '/' || !Array.isArray(catalog.projects)) {
   throw new Error('Invalid public catalog');
@@ -27,13 +27,19 @@ for (const name of ['index.html', '404.html', 'style.css', 'dashboard.html', 'da
 await mkdir(resolve(destination, 'data'), { recursive: true });
 await cp(resolve(root, 'data', 'portfolio.json'), resolve(destination, 'data', 'portfolio.json'));
 
+const songs = catalog.projects.filter(item => item.category === 'music' && !item.showcase);
+const views = songs.reduce((n, item) => n + (item.viewCount || 0), 0);
+for (const [id, count] of Object.entries({'about-song-count':songs.length,'about-total-views':views,'home-total-views':catalog.summary.videoViews})) {
+  html = html.replace('id="' + id + '">—', 'id="' + id + '">' + count.toLocaleString('en-US'));
+}
+await writeFile(resolve(destination, 'index.html'), html);
 const urls = [];
 const pages = {
   portfolio: ['Portfolio', 'Explore the English to Brazilian Portuguese localization portfolio of GenericBR.'],
-  games: ['Game Localization', 'Explore games localized into Brazilian Portuguese by GenericBR.'],
+  games: ['Indie Game Localization in Brazilian Portuguese', 'Game localization and PT-BR quality control by Dhimitri Rael (GenericBR). Browse game credits and proof of work.'],
   music: ['Music Translations', 'Explore music and lyrics translated into Brazilian Portuguese by GenericBR.'],
   audiovisuals: ['Audiovisual Localization', 'Explore audiovisual translations and adaptations by GenericBR.'],
-  about: ['About', 'Learn about Dhimitri Rael, also known as GenericBR, and his localization work.']
+  about: ['Dhimitri Rael, Brazilian Portuguese Translator', 'Learn about Dhimitri Rael, also known as GenericBR, and his localization work.']
 };
 
 function pageMeta(page, title, description, url) {
@@ -85,9 +91,6 @@ for (const [path, [title, description]] of Object.entries(pages)) {
       .replace('<div id="collection-grid" class="work-grid" aria-live="polite"></div>', () =>
         '<div id="collection-grid" aria-live="polite"><ul>' + items + '</ul></div>');
   }
-  if (path === 'about') {
-    page = page.replace('<div id="about-copy"></div>', '<div id="about-copy"><p>Dhimitri Rael, known as GenericBR, localizes games, music and audiovisual projects into Brazilian Portuguese.</p></div>');
-  }
   await writePage(url, page);
 }
 
@@ -103,7 +106,8 @@ for (const project of catalog.projects) {
     if (isEpisode) body += '<p>Series: ' + projectLink(project) + '</p>';
     else if (episodes.length) body += '<ul>' + episodes.map(episode => '<li>' + projectLink(episode) + '</li>').join('') + '</ul>';
     const back = isEpisode ? project : { title: pages[project.category][0], url: site + '/' + project.category + '/' };
-    const page = showView(pageMeta(html, entry.title + ' | GenericBR', description.slice(0, 160), entry.url), 'detail')
+    const summaryText = [entry.title, project.role || 'Brazilian Portuguese translation', 'Dhimitri Rael (GenericBR)'].join(' · ');
+    const page = showView(pageMeta(html, entry.title + ' | GenericBR', summaryText.slice(0, 160), entry.url), 'detail')
       .replace(/<a class="back-link detail-back"[^>]*>[^<]*<\/a>/, () =>
         '<a class="back-link detail-back" id="detail-back" href="' + escapeHtml(back.url) + '" data-route>← ' + escapeHtml(back.title) + '</a>')
       .replace('<div id="detail-container"></div>', () =>
@@ -141,6 +145,8 @@ const dataPage = `<!doctype html>
 `;
 await writePage(dataUrl, dataPage);
 
+const { servicePages } = await import('./services.mjs');
+for (const [url, page] of servicePages(catalog)) await writePage(url, page);
 const sitemap = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
 const additions = urls.filter(url => !sitemap.includes('<loc>' + escapeHtml(url) + '</loc>'));
 await writeFile(resolve(destination, 'sitemap.xml'), sitemap.replace('</urlset>',

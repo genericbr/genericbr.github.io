@@ -1,6 +1,14 @@
-# GenericBR
+# Dhimitri Rael (GenericBR) — Brazilian Portuguese translator
 
-> English to Brazilian Portuguese localization for games, music, and audiovisual projects by GenericBR (Dhimitri Rael).
+Dhimitri Rael is a native Brazilian Portuguese translator based in Currais Novos, Rio Grande do Norte, Brazil. He localizes indie games from English to Brazilian Portuguese (PT-BR), reviews Brazilian Portuguese localization, translates audiovisual work and adapts Vocaloid and indie lyrics. He works between English and Brazilian Portuguese in both directions.
+
+## Services and contact
+
+- [Official portfolio](https://genericbr.github.io/) — the former Carrd portfolio is retired.
+- [Indie game localization for developers and studios](https://genericbr.github.io/indie-game-localization/)
+- [Tradutor de jogos indie para português brasileiro](https://genericbr.github.io/tradutor-de-jogos/)
+- [Lured In](https://genericbr.github.io/game/4178020/) — credited for PT-BR quality control.
+- [Professional contact](mailto:genericbr.business@gmail.com)
 
 ## Public project data
 

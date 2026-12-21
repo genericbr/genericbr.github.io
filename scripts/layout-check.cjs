@@ -52,7 +52,7 @@ const server = http.createServer(async (req, res) => {
     page.on('pageerror',error => errors.push(error.message));
     async function visit(route) {
       await page.goto(base + route,{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(() => document.querySelector('#home-total-views').textContent !== '0');
+      await page.waitForFunction(() => document.querySelector('#home-total-views').textContent !== '0' && document.querySelector('#home-total-views').textContent !== '—');
       if (/^\/(game|video|audiovisual)\//.test(route)) await page.locator('#detail-title').filter({hasNotText:/Loading/}).waitFor();
     }
     if (output) await fs.mkdir(output,{recursive:true});

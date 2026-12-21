@@ -71,9 +71,6 @@
     var root = document.documentElement, theme = current.theme;
     root.style.setProperty('--orange', theme.accent); root.style.setProperty('--orange-bright', derive(theme.accent, 1.18)); root.style.setProperty('--orange-soft', 'color-mix(in srgb, ' + theme.accent + ' 12%, transparent)');
     root.style.setProperty('--bg', theme.background); root.style.setProperty('--surface', theme.surface); root.style.setProperty('--card', theme.card); root.style.setProperty('--text', theme.text); root.style.setProperty('--muted', theme.muted);
-    if (location.pathname === '/' && !location.hash && !location.search) {
-      document.title = profile.name + ' | English to Brazilian Portuguese Localization';
-    }
     window.dispatchEvent(new CustomEvent('portfolio:settings-applied', { detail: clone(current) }));
     return current;
   }

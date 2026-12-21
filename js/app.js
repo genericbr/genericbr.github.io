@@ -94,6 +94,7 @@
     byId('home-total-views').textContent = state.failures.includes('music') && state.failures.includes('audiovisuals') && !state.music.length && !state.audiovisuals.length ? '—' : formatNumber(totalViews(state.music) + totalViews(state.audiovisuals));
     byId('profile-views').hidden = !state.loaded && !state.music.length && !state.audiovisuals.length;
     byId('profile-views').title = state.failures.includes('music') || state.failures.includes('audiovisuals') ? 'Only views from currently available projects are included.' : 'Combined views across music and audiovisual projects.';
+    if (!state.loaded || state.failures.includes('music')) return;
     byId('about-song-count').textContent = formatNumber(state.music.length);
     byId('about-total-views').textContent = formatNumber(totalViews(state.music));
   }
