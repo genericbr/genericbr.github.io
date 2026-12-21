@@ -18,7 +18,7 @@ const CONFIG = {
   bio:     "I translate indie games from English into Brazilian Portuguese (PT-BR), review game localization and adapt Vocaloid and indie lyrics.",
 
   // ── Avatar (URL de imagem — pode ser do GitHub, imgur, etc.) ─
-  avatar: "",
+  avatar: "https://genericbr.github.io/images/genericbr.png",
 
   // ── Links ────────────────────────────────────────────────────
   links: {
