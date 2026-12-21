@@ -256,6 +256,10 @@ function renderRecords() {
   }
   studio.activeIndex = Math.max(0, Math.min(studio.activeIndex, studio.records.length - 1));
   const record = studio.records[studio.activeIndex];
+  if (studio.tab === "games" && record.creditsIncomplete) {
+    $("#editor-list").innerHTML = '<div class="state"><strong>' + esc(recordTitle(record)) + '</strong><p>Não foi possível ler todos os créditos. A edição deste jogo está pausada para preservar os dados.</p><button type="button" data-retry>Recarregar jogos</button></div>';
+    return;
+  }
   $("#editor-list").innerHTML = renderEditor(record, studio.activeIndex);
   const form = $("#editor-list form");
   form.querySelector("h3").textContent = recordTitle(record);
@@ -328,7 +332,7 @@ async function loadSection() {
     } else items = await request(section.endpoint + "?admin=true");
     if (!Array.isArray(items)) throw new Error("O servidor não retornou uma lista válida.");
     if (tab === "games") items = await Promise.all(items.map(async (game) => {
-      const id = encodeURIComponent(game.appId), [tags, credits] = await Promise.all([request("/api/games/tags?id=" + id), request("/api/game/credits?id=" + id)]);
+      const id = encodeURIComponent(game.appId), [tags, credits] = await Promise.all([request("/api/games/tags?id=" + id), request("/api/game/credits?id=" + id).catch(() => ({ creditsIncomplete: true }))]);
       return { ...game, tags: tags.tags || [], ...credits };
     }));
     if (generation !== studio.loading || !studio.token) return;

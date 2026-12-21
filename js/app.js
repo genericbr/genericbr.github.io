@@ -36,8 +36,23 @@
     const parsed = new Date(value);
     return value && Number.isFinite(parsed.getTime()) ? new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short' }).format(parsed) : '';
   }
+  const localArtwork = new Map(
+    ['uyP399u', 'UfZ2CJb', 'UR72bu1', '3SYmuVy', 'rnDOaMH', 'dWYN3D4'].map(id =>
+      ['https://i.imgur.com/' + id + '.png', '/images/lured-in/' + id + '.png'])
+  );
+  function gameArtwork(value) {
+    const url = safeUrl(value);
+    return localArtwork.get(url) || url;
+  }
+  function creditsPhoto(value) {
+    const original = safeUrl(value);
+    if (!original) return '';
+    const page = original.match(/^https?:\/\/(?:www\.)?imgur\.com\/([a-zA-Z0-9]+)\/?(?:[?#].*)?$/);
+    const src = page ? 'https://i.imgur.com/' + page[1] + '.png' : gameArtwork(original);
+    return '<a href="' + esc(original) + '" target="_blank" rel="noopener noreferrer"><img referrerpolicy="no-referrer" src="' + esc(src) + '" alt="Game credits"><span>Open credits image ↗</span></a>';
+  }
   function gameImage(game) {
-    return safeUrl(game.cover || (/^\d+$/.test(String(game.appId)) ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + game.appId + '/header.jpg' : '') || game.poster);
+    return gameArtwork(game.cover || (/^\d+$/.test(String(game.appId)) ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + game.appId + '/header.jpg' : '') || game.poster);
   }
   function media(image, title) {
     return '<div class="media-fallback" aria-hidden="true">' + icon('image') + '</div>' + (image ? '<img src="' + esc(image) + '" alt="' + esc(title) + '" loading="lazy" decoding="async">' : '');
@@ -160,7 +175,7 @@
     const jobs = [['games', '/api/games'], ['music', '/'], ['audiovisuals', '/api/audiovisuals/playlist'], ['banners', '/api/banners']];
     await Promise.allSettled(jobs.map(async ([type, path]) => {
       try {
-        const records = await PortfolioAPI.get(path, { ttl: 300000, force });
+        const records = await PortfolioAPI.get(path, { ttl: 60000, force });
         if (sequence !== loadingSequence) return;
         if (!Array.isArray(records)) throw new Error('Invalid project list');
         if (type === 'games') state.games = records.map(game => ({ ...game, appId: String(game.appId) }));
@@ -249,12 +264,12 @@
       if (sequence !== detailSequence) return;
       const details = steam.status === 'fulfilled' ? steam.value : {};
       const proof = credits.status === 'fulfilled' ? credits.value : {};
-      const images = [...new Set([safeUrl(item.cover) || safeUrl(details.headerImage) || gameImage(item), ...(details.screenshots || []).map(image => safeUrl(typeof image === 'string' ? image : image.full || image.thumbnail)), safeUrl(item.poster)].filter(Boolean))];
+      const images = [...new Set([gameArtwork(item.cover) || safeUrl(details.headerImage) || gameImage(item), ...(Array.isArray(item.screenshots) && item.screenshots.length ? item.screenshots : details.screenshots || []).map(image => gameArtwork(typeof image === 'string' ? image : image?.full || image?.thumbnail)), safeUrl(item.poster)].filter(Boolean))];
       const title = item.name || details.name;
       const developer = item.dev || details.developers?.join(', ');
       const release = item.releaseDate || details.releaseDate;
       const creditsMarkup = credits.status === 'rejected' ? '<p>Credits are currently unavailable.</p>' : (proof.creditsChips || []).length ? '<ul>' + proof.creditsChips.map(credit => '<li><strong>' + esc(credit.name) + '</strong> ' + esc(credit.role) + '</li>').join('') + '</ul>' : '';
-      content.innerHTML = '<header class="game-detail-heading"><div><h2 id="detail-title">' + esc(title) + '</h2><p class="detail-role">' + esc(item.role || 'PT-BR Localization') + '</p></div>' + (item.note ? '<span class="game-note">' + esc(item.note) + '</span>' : '') + '</header><div class="game-detail-layout"><div class="game-visuals">' + (images.length ? '<div class="detail-gallery"><div class="gallery-stage"><div class="gallery-fallback" aria-hidden="true">' + icon('image') + '</div><a id="gallery-full" href="' + esc(images[0]) + '" target="_blank" rel="noopener" aria-label="View full image"><img id="gallery-image" src="' + esc(images[0]) + '" alt="' + esc(title) + '"></a></div>' + (images.length > 1 ? '<div class="gallery-controls"><button type="button" id="gallery-prev" aria-label="Previous screenshot">' + icon('left') + '</button><span id="gallery-count">1 / ' + images.length + '</span><button type="button" id="gallery-next" aria-label="Next screenshot">' + icon('right') + '</button></div>' : '') + '</div>' + (images.length > 1 ? '<div class="gallery-thumbnails" aria-label="Game images">' + images.map((image, index) => '<button type="button" data-gallery-index="' + index + '" aria-label="View image ' + (index + 1) + '"' + (index === 0 ? ' aria-current="true"' : '') + '><span>' + (index + 1) + '</span><img src="' + esc(image) + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') : '') + '<div class="game-description"><h3>About the game</h3><p class="detail-description">' + esc(textFromHtml(item.description || details.description || 'No description provided.')) + '</p></div></div><aside class="game-facts"><h3>Project details</h3><dl>' + (developer ? '<div><dt>Studio</dt><dd>' + esc(developer) + '</dd></div>' : '') + (release ? '<div><dt>Release</dt><dd>' + esc(release) + '</dd></div>' : '') + '<div><dt>Localization</dt><dd>' + esc(item.originalLanguage || 'English') + ' → PT-BR</dd></div></dl>' + (tags.status === 'fulfilled' && tags.value.tags?.length ? '<div class="detail-tags">' + tags.value.tags.map(tag => '<span>' + esc(tag.name || tag) + '</span>').join('') + '</div>' : '') + '<a class="button button-outline" href="https://store.steampowered.com/app/' + encodeURIComponent(id) + '" target="_blank" rel="noopener">' + icon('games') + 'View on Steam</a></aside></div><details class="proof"><summary>Credits & proof of work</summary>' + creditsMarkup + (safeUrl(proof.creditsImage) ? '<a href="' + esc(safeUrl(proof.creditsImage)) + '" target="_blank" rel="noopener"><img src="' + esc(safeUrl(proof.creditsImage)) + '" alt="Game credits"></a>' : !proof.creditsChips?.length && credits.status === 'fulfilled' ? '<p>No credits provided yet.</p>' : '') + '</details>' + (steam.status === 'rejected' || tags.status === 'rejected' ? '<p class="detail-warning">Additional game information is temporarily unavailable.</p>' : '');
+      content.innerHTML = '<header class="game-detail-heading"><div><h2 id="detail-title">' + esc(title) + '</h2><p class="detail-role">' + esc(item.role || 'PT-BR Localization') + '</p></div>' + (item.note ? '<span class="game-note">' + esc(item.note) + '</span>' : '') + '</header><div class="game-detail-layout"><div class="game-visuals">' + (images.length ? '<div class="detail-gallery"><div class="gallery-stage"><div class="gallery-fallback" aria-hidden="true">' + icon('image') + '</div><a id="gallery-full" href="' + esc(images[0]) + '" target="_blank" rel="noopener" aria-label="View full image"><img id="gallery-image" src="' + esc(images[0]) + '" alt="' + esc(title) + '"></a></div>' + (images.length > 1 ? '<div class="gallery-controls"><button type="button" id="gallery-prev" aria-label="Previous screenshot">' + icon('left') + '</button><span id="gallery-count">1 / ' + images.length + '</span><button type="button" id="gallery-next" aria-label="Next screenshot">' + icon('right') + '</button></div>' : '') + '</div>' + (images.length > 1 ? '<div class="gallery-thumbnails" aria-label="Game images">' + images.map((image, index) => '<button type="button" data-gallery-index="' + index + '" aria-label="View image ' + (index + 1) + '"' + (index === 0 ? ' aria-current="true"' : '') + '><span>' + (index + 1) + '</span><img src="' + esc(image) + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') : '') + '<div class="game-description"><h3>About the game</h3><p class="detail-description">' + esc(textFromHtml(item.description || details.description || 'No description provided.')) + '</p></div></div><aside class="game-facts"><h3>Project details</h3><dl>' + (developer ? '<div><dt>Studio</dt><dd>' + esc(developer) + '</dd></div>' : '') + (release ? '<div><dt>Release</dt><dd>' + esc(release) + '</dd></div>' : '') + '<div><dt>Localization</dt><dd>' + esc(item.originalLanguage || 'English') + ' → PT-BR</dd></div></dl>' + (tags.status === 'fulfilled' && tags.value.tags?.length ? '<div class="detail-tags">' + tags.value.tags.map(tag => '<span>' + esc(tag.name || tag) + '</span>').join('') + '</div>' : '') + '<a class="button button-outline" href="https://store.steampowered.com/app/' + encodeURIComponent(id) + '" target="_blank" rel="noopener">' + icon('games') + 'View on Steam</a></aside></div><details class="proof"><summary>Credits & proof of work</summary>' + creditsMarkup + (creditsPhoto(proof.creditsImage) || (!proof.creditsChips?.length && credits.status === 'fulfilled' ? '<p>No credits provided yet.</p>' : '')) + '</details>' + (steam.status === 'rejected' || tags.status === 'rejected' ? '<p class="detail-warning">Additional game information is temporarily unavailable.</p>' : '');
       bindImages(content);
       if (images.length > 1) {
         let current = 0;
