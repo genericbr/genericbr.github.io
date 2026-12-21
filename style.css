@@ -167,8 +167,7 @@ html:has(.proof[open]) { overflow:hidden; }
 .proof-body p { margin-top:16px; color:var(--muted); }
 .proof ul { padding-left:20px; }
 .proof li { margin-bottom:7px; }
-.proof-body > a { display:grid; justify-items:center; gap:8px; padding:18px 0 4px; color:var(--orange-bright); font-size:12px; font-weight:600; }
-.proof img { max-width:100%; height:auto; border-radius:6px; }
+.proof img { display:block; margin:18px auto 4px; max-width:100%; height:auto; border-radius:6px; }
 .site-footer { flex-shrink:0; padding:8px 20px 22px; color:#7e849e; text-align:center; font:9px 'DM Mono',monospace; }
 @media(max-width:560px) {
   .page { max-width:458px; padding:22px 14px; }

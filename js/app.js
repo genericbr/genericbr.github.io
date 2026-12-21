@@ -44,8 +44,8 @@
     const original = safeUrl(value);
     if (!original) return '';
     const page = original.match(/^https?:\/\/(?:www\.)?imgur\.com\/([a-zA-Z0-9]+)\/?(?:[?#].*)?$/);
-    const src = page ? 'https://i.imgur.com/' + page[1] + '.png' : gameArtwork(original);
-    return '<a href="' + esc(src.startsWith('/images/') ? src : original) + '" target="_blank" rel="noopener noreferrer"><img referrerpolicy="no-referrer" src="' + esc(src) + '" alt="Game credits"><span>Open credits image ↗</span></a>';
+    const src = gameArtwork(page ? 'https://i.imgur.com/' + page[1] + '.png' : original);
+    return '<img referrerpolicy="no-referrer" src="' + esc(src) + '" alt="Game credits">';
   }
   function gameImage(game) {
     return gameArtwork(game.cover || (/^\d+$/.test(String(game.appId)) ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + game.appId + '/header.jpg' : '') || game.poster);

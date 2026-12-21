@@ -73,6 +73,8 @@ const server = http.createServer(async (req, res) => {
           if (output && [390,1440].includes(size.width)) await page.screenshot({path:path.join(output,'game-'+size.width+'.png'),fullPage:true});
           await trigger.click();
           await page.locator('#proof-dialog[open] img').waitFor();
+          assert.equal(await page.locator('#proof-dialog a').count(),0);
+          assert.equal(await page.locator('#proof-dialog img').getAttribute('src'),'/images/lured-in/pU1AQWx.png');
           assert.ok(await page.locator('#proof-dialog img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
           await page.keyboard.press('Escape');
           assert.ok(await trigger.evaluate(el=>document.activeElement===el));
