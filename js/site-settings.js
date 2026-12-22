@@ -8,7 +8,7 @@
       name: cfg.name || 'GenericBR', handle: cfg.handle || 'Dhimitri Rael',
       tagline: cfg.tagline || 'English · Portuguese Translator', bio: cfg.bio || '',
       avatar: cfg.avatar || '', links: Object.assign({ youtube: '', discord: '', email: '', portfolio: '' }, cfg.links || {}),
-      languages: { native: 'PT-BR', fluent: 'EN', learning: 'ES' }
+      languages: { native: 'PT-BR', fluent: 'EN', learning: 'ES · DE' }
     },
     about: { text: "Hi, I'm Dhimitri (GenericBR), a PT-BR translator and adapter based in Rio Grande do Norte, Brazil. I localize indie games and Vocaloid/indie music lyrics — always aiming for natural, emotionally faithful Portuguese.\n\nFor music, I work line-by-line from the original language, making sure the lyrics hit the same way in Portuguese; for games, I focus on the game's theme and character voice so the experience feels authentic, not translated.\n\nI aspire to learn Spanish to expand my translation reach.", showStats: true },
     theme: defaultTheme
@@ -65,6 +65,10 @@
       var aboutLink = document.createElement('a'); aboutLink.className = 'profile-chip'; aboutLink.href = '/about'; aboutLink.dataset.route = ''; if (iconMap.about) aboutLink.appendChild(iconMap.about); aboutLink.appendChild(document.createTextNode('About')); linksRoot.appendChild(aboutLink);
     }
     var langNodes = document.querySelectorAll('.profile-languages > div > span'); ['native', 'fluent', 'learning'].forEach(function (key, index) { if (langNodes[index]) langNodes[index].textContent = profile.languages[key]; });
+    if (langNodes[2] && profile.languages.learning !== 'ES · DE') {
+      langNodes[2].removeAttribute('title');
+      langNodes[2].removeAttribute('aria-label');
+    }
     var about = byId('about-copy');
     if (about) { while (about.firstChild) about.removeChild(about.firstChild); current.about.text.split(/\n\s*\n/).filter(Boolean).forEach(function (paragraph) { var p = document.createElement('p'); p.textContent = paragraph; about.appendChild(p); }); }
     var stats = byId('about-stats-line'); if (stats) stats.hidden = !current.about.showStats;
