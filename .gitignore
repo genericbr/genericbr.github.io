@@ -9,3 +9,6 @@ wrangler.toml
 .env*
 qa/
 .rcs/
+
+/README.md
+/PROJETO.md

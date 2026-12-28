@@ -418,14 +418,7 @@
     avatar.innerHTML = '<span>' + esc((cfg.name || 'G').charAt(0)) + '</span>' + (safeUrl(cfg.avatar) ? '<img src="' + esc(safeUrl(cfg.avatar)) + '" alt="' + esc(cfg.name) + '">' : '');
     bindImages(avatar);
     document.querySelectorAll('[data-icon]').forEach(element => { element.innerHTML = icon(element.dataset.icon); });
-    const links = [];
-    if (safeUrl(cfg.links?.youtube)) links.push('<a class="profile-chip" href="' + esc(safeUrl(cfg.links.youtube)) + '" target="_blank" rel="noopener">' + icon('youtube') + 'YouTube</a>');
-    const contact = [];
-    if (safeUrl(cfg.links?.discord)) contact.push('<a href="' + esc(safeUrl(cfg.links.discord)) + '" target="_blank" rel="noopener">' + icon('discord') + 'Discord</a>');
-    if (cfg.links?.email) contact.push('<a id="contact-email" href="mailto:' + esc(cfg.links.email) + '">' + icon('mail') + 'Email</a>');
-    if (contact.length) links.push('<details class="contact-menu"><summary class="profile-chip">' + icon('mail') + 'Contact</summary><div class="contact-links">' + contact.join('') + '</div></details>');
-    links.push('<a class="profile-chip" href="/about" data-route>' + icon('about') + 'About</a>');
-    byId('profile-links').innerHTML = links.join('');
+    window.PortfolioSiteSettings?.setProfileIconRenderer(icon);
     byId('about-heading').textContent = cfg.name || 'GenericBR';
     byId('about-tagline').textContent = cfg.tagline || '';
     byId('about-avatar').innerHTML = avatar.innerHTML;

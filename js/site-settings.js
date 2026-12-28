@@ -15,6 +15,7 @@
   };
   var current = clone(defaults);
   var started = false;
+  var renderIcon;
   var requestPromise;
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -80,8 +81,15 @@
     setAvatar(byId('profile-avatar'), profile.avatar, profile.name); setAvatar(byId('about-avatar'), profile.avatar, profile.name);
     var linksRoot = byId('profile-links');
     if (linksRoot) {
+      // Labels can already be translated when the settings request finishes.
       var iconMap = {};
-      linksRoot.querySelectorAll('a,summary').forEach(function (node) { var label = (node.textContent || '').toLowerCase(); var icon = node.querySelector('svg,.icon'); if (icon && label) iconMap[label.indexOf('youtube') >= 0 ? 'youtube' : label.indexOf('discord') >= 0 ? 'discord' : label.indexOf('email') >= 0 ? 'email' : label.indexOf('about') >= 0 ? 'about' : label.indexOf('contact') >= 0 ? 'contact' : ''] = icon.cloneNode(true); });
+      if (renderIcon) {
+        ['youtube', 'contact', 'discord', 'email', 'about'].forEach(function (key) {
+          var template = document.createElement('template');
+          template.innerHTML = renderIcon(key === 'email' ? 'mail' : key);
+          iconMap[key] = template.content.firstElementChild;
+        });
+      }
       while (linksRoot.firstChild) linksRoot.removeChild(linksRoot.firstChild);
       function addLink(label, href, key) { if (!href) return; var anchor = document.createElement('a'); anchor.className = 'profile-chip'; anchor.href = href; anchor.target = '_blank'; anchor.rel = 'noopener'; if (iconMap[key]) anchor.appendChild(iconMap[key]); anchor.appendChild(document.createTextNode(label)); linksRoot.appendChild(anchor); }
       addLink('YouTube', profile.links.youtube, 'youtube');
@@ -117,6 +125,6 @@
     requestPromise = fetch(base.replace(/\/$/, '') + '/api/site/settings', { credentials: 'omit', cache: 'no-store', signal: controller && controller.signal }).then(function (response) { if (!response.ok) throw new Error('settings ' + response.status); return response.json(); }).then(function (data) { return applyToDocument(data); }).catch(function () { return applyToDocument(current); }).finally(function () { clearTimeout(timeout); });
     return requestPromise;
   }
-  window.PortfolioSiteSettings = { defaults: clone(defaults), normalize: merge, serializeAbout: serializeAbout, renderAbout: renderAbout, load: load, applyToDocument: applyToDocument, getCurrent: function () { return clone(current); } };
+  window.PortfolioSiteSettings = { setProfileIconRenderer: function (renderer) { renderIcon = renderer; }, defaults: clone(defaults), normalize: merge, serializeAbout: serializeAbout, renderAbout: renderAbout, load: load, applyToDocument: applyToDocument, getCurrent: function () { return clone(current); } };
   document.addEventListener('DOMContentLoaded', function () { if (!started) { started = true; if (document.getElementById('view-home')) load(); } });
 }());
