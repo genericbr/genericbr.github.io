@@ -7,7 +7,7 @@ const { createRequire } = require('node:module');
 const root = path.resolve(process.env.LAYOUT_SITE_ROOT || path.resolve(__dirname, '..'));
 const { chromium } = process.env.PLAYWRIGHT_PACKAGE_PATH ? createRequire(process.env.PLAYWRIGHT_PACKAGE_PATH)('playwright-core') : require('playwright-core');
 const output = process.env.LAYOUT_OUTPUT_DIR;
-const songs = Array.from({length:12}, (_, i) => ({id:'song'+i,title:'Music translation '+String(i+1).padStart(2,'0'),url:'https://youtu.be/abcdefghijk',thumbnail:'https://fixtures.test/music.svg',viewCount:100+i,channelTitle:'Independent creator'}));
+const songs = Array.from({length:12}, (_, i) => ({id:'song'+i,title:'Music translation '+String(i+1).padStart(2,'0'),url:'https://youtu.be/abcdefghijk',thumbnail:'https://fixtures.test/music.svg',viewCount:100+i,channelTitle:'Independent creator',channelId:i<10?'creator1':'creator2'}));
 const api = {
   '/api/site/settings': {profile:{links:{youtube:'https://youtube.com/@fixture',discord:'https://discord.gg/fixture',email:'fixture@example.com'}}},
   '/api/games': [{appId:42,name:'Lured In',cover:'/images/lured-in/uyP399u.png',dev:'Big Boy Games',releaseDate:'2026-06-12',role:'PT-BR Localization'}],
@@ -39,8 +39,8 @@ const server = http.createServer(async (req, res) => {
   try {
     await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
-    browser = await chromium.launch({headless:true, ...(process.env.BROWSER_CHANNEL ? {channel:process.env.BROWSER_CHANNEL} : {}), timeout:20000});
-    const context = await browser.newContext({reducedMotion:'reduce'});
+    browser = await chromium.launch({headless:true, ...(process.env.BROWSER_CHANNEL ? {channel:process.env.BROWSER_CHANNEL} : {}), timeout:90000});
+    const context = await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
     await context.route('**/*', route => {
       const request = route.request(), url = new URL(request.url());
       if (url.origin === base) return route.continue();
@@ -79,6 +79,43 @@ const server = http.createServer(async (req, res) => {
           await page.keyboard.press('Escape');
           assert.ok(await trigger.evaluate(el=>document.activeElement===el));
         }
+        if (route === '/music') {
+          assert.equal(await page.locator('#collection-views strong').count(),1);
+          assert.equal(await page.locator('.video-views [aria-hidden]').count(),0);
+        }
+        if (route === '/audiovisuals') {
+          assert.equal(await page.locator('#collection-views:visible').textContent(),'250 total views');
+          assert.equal(await page.locator('#view-collection .video-views').count(),0);
+        }
+        if (route.startsWith('/audiovisual/')) {
+          const expected = route.endsWith('/short') ? '200 views' : route.endsWith('/ep1') ? '20 views' : '50 total views';
+          assert.equal(await page.locator('.watch-views').textContent(),expected);
+          assert.doesNotMatch(await page.locator('#detail-container').innerText().then(text => text.replace(expected,'')),/\d+ views/);
+        }
+        if (route === '/video/song0') {
+          assert.equal(await page.locator('.music-detail :is(.detail-stats span:first-child,.other-video-views) > [aria-hidden]').count(),10);
+          assert.equal(await page.locator('.creator-link').getAttribute('href'),'https://www.youtube.com/channel/creator1');
+          assert.equal(await page.locator('.other-video-card').count(),9);
+          assert.equal(await page.locator('.other-video-card[href="/video/song0"]').count(),0);
+          await page.locator('.lyrics-box-scroll').waitFor();
+          await page.locator('.video-embed iframe').waitFor();
+          const panels = await page.locator('.other-videos-grid, .lyrics-container').evaluateAll(nodes =>
+            nodes.map(node => {
+              node.scrollTop = 48;
+              const result = [node.clientHeight, node.scrollTop, node.scrollWidth <= node.clientWidth];
+              node.scrollTop = 0;
+              return result;
+            }));
+          assert.equal(panels.length, 2);
+          assert.equal(panels[0][0], panels[1][0]);
+          assert.ok(panels.every(([,offset,fits]) => offset > 0 && fits));
+          assert.ok(await page.locator('.lyrics-header span').isVisible());
+        }
+        const bg = await page.evaluate(()=> {
+          const layer=getComputedStyle(document.body,'::after');
+          return layer.position==='fixed' && parseFloat(layer.width)>=document.documentElement.clientWidth && parseFloat(layer.height)>=innerHeight;
+        });
+        check(bg, 'Incomplete background '+size.width+' '+route);
         commonWidth ??= m.width;
         measurements.push({size,route,...m});
         if (size.width > 900) {
@@ -119,6 +156,11 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#work-sort').selectOption('title'); assert.equal(await page.locator('.card-title').first().textContent(),'Music translation 01');
     await page.locator('.category-tabs a[href="/games"]').click(); assert.equal(await page.locator('[data-category="games"]').getAttribute('aria-current'),'page');
     await page.goBack(); assert.equal(new URL(page.url()).pathname,'/music');
+    await visit('/video/song0');
+    await page.locator('.other-video-card').first().click();
+    assert.equal(new URL(page.url()).pathname,'/video/song1');
+    await page.goBack();
+    await page.locator('.other-video-card[href="/video/song1"]').waitFor();
     await visit('/game/42'); await page.locator('#gallery-next').click(); assert.equal(await page.locator('#gallery-count').textContent(),'2 / 2');
     await page.locator('[data-gallery-index="0"]').focus(); await page.keyboard.press('Enter'); assert.equal(await page.locator('#gallery-count').textContent(),'1 / 2');
     await visit('/audiovisual/series/ep1'); await page.locator('[data-episode-next]').click(); assert.equal(new URL(page.url()).pathname,'/audiovisual/series/ep2');
@@ -128,6 +170,13 @@ const server = http.createServer(async (req, res) => {
     await page.waitForTimeout(100);
     check(await page.locator('#work-search').evaluate(e=>e===document.activeElement),'Data refresh stole search focus');
     check(await page.locator('.site-view:not([hidden])').evaluate(e=>getComputedStyle(e).animationName==='none'),'Reduced motion does not disable view animation');
+    await page.locator('[data-language=pt]').click();
+    assert.equal(await page.locator('#collection-title').textContent(), 'Música');
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.lang === 'pt-BR' && document.querySelector('#profile-stats').textContent.includes('12 músicas'));
+    assert.ok((await page.locator('#profile-stats').textContent()).includes('1 jogo'));
+    await page.locator('[data-language=en]').click();
+    assert.equal(await page.locator('#collection-title').textContent(), 'Music');
     assert.deepEqual(errors,[]);
     if (output) await fs.writeFile(path.join(output,'layout-results.json'),JSON.stringify({measurements,failures,errors},null,2));
     assert.deepEqual(failures,[]);

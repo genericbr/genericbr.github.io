@@ -14,7 +14,7 @@ const CONFIG = {
   // ── Informações pessoais ─────────────────────────────────────
   name:    "GenericBR",
   handle:  "Dhimitri Rael",
-  tagline: "English · Portuguese Translator",
+  tagline: "Dhimitri Rael",
   bio:     "I translate indie games from English into Brazilian Portuguese (PT-BR), review game localization and adapt Vocaloid and indie lyrics.",
 
   // ── Avatar (URL de imagem — pode ser do GitHub, imgur, etc.) ─

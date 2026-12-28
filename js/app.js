@@ -77,7 +77,7 @@
     const image = safeUrl((poster && item.poster) || item.cover || item.thumbnail || item.poster);
     const path = item.__type === 'audiovisuals' ? 'audiovisual' : 'video';
     const meta = [item.__type === 'audiovisuals' ? workFormat(item) : '', item.format === 'series' ? item.episodes.length + ' episode' + (item.episodes.length === 1 ? '' : 's') : '', item.channelTitle || item.client, date(item.publishedAt) || item.year].filter(Boolean).join(' · ');
-    return '<a class="' + (poster ? 'poster-card' : 'work-card') + '" href="/' + path + '/' + encodeURIComponent(item.id) + '" data-route><div class="' + (poster ? 'poster-media' : 'work-media') + '">' + media(image, item.title) + '<span class="poster-badge">' + (item.__type === 'music' ? 'Music' : item.showcase ? 'Showcase' : workFormat(item)) + '</span><span class="poster-index">' + String(index + 1).padStart(2, '0') + '</span><span class="card-open" aria-hidden="true">↗</span></div><div class="card-info"><h2 class="card-title">' + esc(item.title) + '</h2><p class="card-meta">' + esc(meta) + '</p><p class="video-views">' + formatNumber(item.viewCount) + ' views</p></div></a>';
+    return '<a class="' + (poster ? 'poster-card' : 'work-card') + '" href="/' + path + '/' + encodeURIComponent(item.id) + '" data-route><div class="' + (poster ? 'poster-media' : 'work-media') + '">' + media(image, item.title) + '<span class="poster-badge">' + (item.__type === 'music' ? 'Music' : item.showcase ? 'Showcase' : workFormat(item)) + '</span><span class="poster-index">' + String(index + 1).padStart(2, '0') + '</span><span class="card-open" aria-hidden="true">↗</span></div><div class="card-info"><h2 class="card-title">' + esc(item.title) + '</h2><p class="card-meta">' + esc(meta) + '</p>' + (item.__type === 'music' ? '<p class="video-views">' + formatNumber(item.viewCount) + ' views</p>' : '') + '</div></a>';
   }
   const categoryInfo = {
     games: { title: 'Steam Games', noun: 'game' },
@@ -100,6 +100,9 @@
   }
   function renderCollection() {
     const category = state.category, info = categoryInfo[category];
+    const sort = byId('work-sort');
+    sort.querySelector('[value="views"]').hidden = category !== 'music';
+    if (category !== 'music' && state.sort === 'views') state.sort = sort.value = 'newest';
     let list = state[category].map(item => category === 'games' ? { ...item, __type: 'games', title: item.name } : item);
     if (state.query) list = list.filter(item => [item.title, item.dev, item.channelTitle, item.client, item.role, ...(item.episodes || []).map(episode => episode.title)].some(value => String(value || '').toLowerCase().includes(state.query)));
     if (state.sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
@@ -108,7 +111,11 @@
     const showcases = category === 'audiovisuals' ? list.filter(item => item.showcase) : [];
     if (category === 'audiovisuals') list = list.filter(item => !item.showcase);
     byId('collection-title').textContent = info.title;
-    byId('collection-icon').innerHTML = icon(category);
+    const categoryIcon = byId('collection-icon');
+    if (categoryIcon.dataset.current !== category) {
+      categoryIcon.innerHTML = icon(category);
+      categoryIcon.dataset.current = category;
+    }
     byId('collection-count').textContent = list.length + ' ' + info.noun + (list.length === 1 ? '' : 's');
     const grid = byId('collection-grid');
     const posters = category !== 'music';
@@ -125,7 +132,7 @@
     byId('work-empty').textContent = state.query ? 'No projects match your search.' : state.failures.includes(category) ? 'This collection could not be loaded. Please try again.' : 'No projects in this category yet.';
     const views = byId('collection-views');
     views.hidden = category === 'games';
-    views.innerHTML = category === 'games' ? '' : '<strong>' + formatNumber(totalViews(state[category])) + '</strong> total views';
+    views.innerHTML = views.hidden ? '' : '<strong>' + formatNumber(totalViews(state[category])) + '</strong> total views';
     document.querySelectorAll('[data-category]').forEach(anchor => { if (anchor.dataset.category === category) anchor.setAttribute('aria-current','page'); else anchor.removeAttribute('aria-current'); });
     bindImages(grid);
   }
@@ -213,9 +220,9 @@
   }
   function artwork(...values) { return values.map(value => safeUrl(value)).find(Boolean) || ''; }
   function playIcon() { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>'; }
-  function videoHeading(item, label) {
+  function videoHeading(item, label, selected = item) {
     const meta = [item.channelTitle || item.client, item.role, date(item.publishedAt) || item.year].filter(Boolean);
-    return '<header class="watch-heading"><span class="media-kind">' + esc(label) + (item.showcase ? ' · Showcase' : '') + '</span><h2 id="detail-title">' + esc(item.title) + '</h2><p class="watch-meta"><span class="watch-views">' + formatNumber(item.viewCount) + ' views</span>' + meta.map(value => '<span>' + esc(value) + '</span>').join('') + '</p></header>';
+    return '<header class="watch-heading"><span class="media-kind">' + esc(label) + (item.showcase ? ' · Showcase' : '') + '</span><h2 id="detail-title">' + esc(item.title) + '</h2><p class="watch-meta"><span class="watch-views">' + formatNumber(selected.viewCount) + (selected.format === 'series' ? ' total views' : ' views') + '</span>' + meta.map(value => '<span>' + esc(value) + '</span>').join('') + '</p></header>';
   }
   function videoPlayer(video, fallbackImage) {
     const id = youtubeId(video), image = artwork(video.cover, video.thumbnail, fallbackImage, video.poster);
@@ -228,7 +235,7 @@
   function episodeList(item, selectedId) {
     return '<section class="episode-section" aria-labelledby="episodes-heading"><div class="episodes-heading"><h3 id="episodes-heading">Episodes <span>' + item.episodes.length + '</span></h3><span class="episodes-caption">' + (selectedId ? 'Choose an episode' : 'All translations') + '</span></div>' + (item.episodes.length ? '<ol class="episode-list">' + item.episodes.map((entry,index) => {
       const image = artwork(entry.thumbnail, item.cover, item.thumbnail, item.poster), active = entry.id === selectedId;
-      return '<li><a class="episode-link" href="/audiovisual/' + encodeURIComponent(item.id) + '/' + encodeURIComponent(entry.id) + '" data-route' + (active ? ' aria-current="page"' : '') + '><span class="episode-thumb">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy">' : icon('image')) + '<span class="episode-number">' + String(index+1).padStart(2,'0') + '</span></span><div class="episode-copy"><strong>' + esc(entry.title) + '</strong><small>' + (active ? '<span class="now-playing">Selected</span>' : esc([date(entry.publishedAt), formatNumber(entry.viewCount) + ' views'].filter(Boolean).join(' · '))) + '</small></div><span class="episode-play" aria-hidden="true">' + playIcon() + '</span></a></li>';
+      return '<li><a class="episode-link" href="/audiovisual/' + encodeURIComponent(item.id) + '/' + encodeURIComponent(entry.id) + '" data-route' + (active ? ' aria-current="page"' : '') + '><span class="episode-thumb">' + (image ? '<img src="' + esc(image) + '" alt="" loading="lazy">' : icon('image')) + '<span class="episode-number">' + String(index+1).padStart(2,'0') + '</span></span><div class="episode-copy"><strong>' + esc(entry.title) + '</strong><small>' + (active ? '<span class="now-playing">Selected</span>' : esc(date(entry.publishedAt))) + '</small></div><span class="episode-play" aria-hidden="true">' + playIcon() + '</span></a></li>';
     }).join('') + '</ol>' : '<p class="empty-state">No episodes published yet.</p>') + '</section>';
   }
   function episodeNavigation(item, index) {
@@ -237,7 +244,7 @@
   }
   function seriesDetail(item, episodeId) {
     const episode = item.episodes.find(entry => entry.id === episodeId);
-    const heading = videoHeading(item, 'Series');
+    const heading = videoHeading(item, 'Series', episode);
     if (episode) {
       const index = item.episodes.indexOf(episode);
       return heading + '<div class="watch-layout"><section class="watch-main" aria-labelledby="episode-title"><div class="episode-heading"><span class="media-kind">Episode ' + String(index+1).padStart(2,'0') + '</span><h3 id="episode-title">' + esc(episode.title) + '</h3></div>' + videoPlayer(episode,artwork(item.cover,item.thumbnail,item.poster)) + episodeNavigation(item,index) + (episode.description || item.description ? '<p class="detail-description">' + esc(episode.description || item.description) + '</p>' : '') + '</section>' + episodeList(item,episodeId) + '</div>';
@@ -246,6 +253,74 @@
     return heading + (episodeId ? '<p class="detail-warning">This episode is not available.</p>' : '') + '<div class="series-overview">' + (first ? '<a class="series-cover" data-start-series data-route href="/audiovisual/' + encodeURIComponent(item.id) + '/' + encodeURIComponent(first.id) + '">' + (image ? '<img src="' + esc(image) + '" alt="" decoding="async">' : '') + '<span class="series-cover-action"><span class="play-disc">' + playIcon() + '</span><span><strong>Start watching</strong><small>' + item.episodes.length + ' episodes</small></span></span></a>' : '') + (item.description ? '<div class="series-intro"><span class="media-kind">About this series</span><p class="detail-description">' + esc(item.description) + '</p></div>' : '') + '</div>' + episodeList(item);
   }
 
+  // Restored from eaae8a3 index.html (music detail and creator link).
+  function formatDate(s) {
+    if (!s) return '';
+    return new Date(s).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  async function loadLyrics(id, container) {
+    try {
+      const data = await PortfolioAPI.get('/api/music/lyrics?id=' + encodeURIComponent(id), { ttl: 600000 });
+      container.innerHTML = data.lyrics && data.lyrics.trim()
+        ? `<div class="lyrics-box-scroll">${esc(data.lyrics)}</div>`
+        : '<div class="lyrics-box-scroll empty">No lyrics available yet.</div>';
+    } catch (e) {
+      container.innerHTML = '<div class="lyrics-box-scroll empty">Failed to load lyrics.</div>';
+    }
+  }
+  function showMusicDetail(dc, video, items) {
+    const type = 'music';
+    const embedId = youtubeId(video);
+    dc.classList.add('music-detail');
+    const desc = video.description ? video.description.trim() : 'No description available.';
+    const other = items.filter(vv => (video.channelId && vv.channelId ? vv.channelId === video.channelId : video.channelTitle && vv.channelTitle === video.channelTitle) && vv.id !== video.id);
+    const channelUrl = video.channelId
+      ? `https://www.youtube.com/channel/${encodeURIComponent(video.channelId)}`
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(video.channelTitle)}`;
+    const avatarContent = safeUrl(video.channelThumbnail)
+      ? `<img src="${esc(safeUrl(video.channelThumbnail))}" alt="${esc(video.channelTitle)}">`
+      : esc((video.channelTitle || '').charAt(0).toUpperCase());
+    dc.innerHTML = `
+      <div class="detail-container">
+        <div class="detail-player">
+          ${embedId ? `<div class="video-embed">
+            <iframe title="${esc(video.title)}" src="https://www.youtube.com/embed/${embedId}?autoplay=0&modestbranding=1&rel=0&cc_lang_pref=pt&cc_load_policy=1&hl=pt" allowfullscreen></iframe>
+          </div>` : videoPlayer(video)}
+          ${other.length ? `<div class="other-videos-title"><span aria-hidden="true">🎵</span> More from ${esc(video.channelTitle || 'this channel')}</div><div class="other-videos-grid" tabindex="0" role="region" aria-label="More videos from this channel" id="${type}-other-videos-grid"></div>` : ''}
+        </div>
+        <div class="detail-info">
+          <div id="detail-title" class="detail-title" role="heading" aria-level="2">${esc(video.title)}</div>
+          ${video.channelTitle || video.channelId ? `<div class="creator-section">
+            <div class="creator-avatar">${avatarContent}</div>
+            <a href="${channelUrl}" target="_blank" rel="noopener" class="creator-link">${esc(video.channelTitle || 'YouTube channel')}</a>
+          </div>` : ''}
+          <div class="detail-stats">
+            <span><span aria-hidden="true">👁️</span> ${formatNumber(video.viewCount)} views</span>
+            <span><span aria-hidden="true">📅</span> ${formatDate(video.publishedAt)}</span>
+          </div>
+          <div class="detail-description">${esc(desc)}</div>
+          <div class="lyrics-section">
+            <div class="lyrics-header"><span aria-hidden="true">📝</span> Lyrics / Translation</div>
+            <div id="lyrics-detail" class="lyrics-container" tabindex="0" role="region" aria-label="Lyrics and translation"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    if (other.length) {
+      const grid = dc.querySelector(`#${type}-other-videos-grid`);
+      grid.innerHTML = other.map(vv => `
+        <a class="other-video-card" data-route href="/video/${encodeURIComponent(vv.id)}">
+          <img class="other-video-thumb" src="${esc(artwork(vv.thumbnail, vv.cover))}" loading="lazy" alt="">
+          <div class="other-video-info">
+            <div class="other-video-title">${esc(vv.title)}</div>
+            <div class="other-video-views"><span aria-hidden="true">👁️</span> ${formatNumber(vv.viewCount)}</div>
+          </div>
+        </a>
+      `).join('');
+    }
+    const lc = dc.querySelector("#lyrics-detail");
+    if (lc) loadLyrics(video.id, lc);
+  }
   async function showDetail(type, id, episodeId) {
     const items = type === 'games' ? state.games : state[type];
     const item = items.find(record => String(type === 'games' ? record.appId : record.id) === id);
@@ -290,15 +365,15 @@
       content.innerHTML = seriesDetail(item, episodeId);
       bindImages(content);
       if (episodeId) { byId('detail-back').href = '/audiovisual/' + encodeURIComponent(id); byId('detail-back').innerHTML = icon('left') + 'Back to ' + esc(item.title); }
-    } else {
-      content.innerHTML = videoHeading(item, type === 'music' ? 'Music translation' : 'Short film') + videoPlayer(item) + (item.description ? '<p class="detail-description">' + esc(item.description) + '</p>' : '') + (type === 'music' ? '<section class="translation-panel"><h3>Lyrics / Translation</h3><div id="lyrics-detail" class="detail-description" aria-live="polite">Loading lyrics…</div></section>' : '');
+    } else if (type === 'music') {
+      showMusicDetail(content, item, items);
       bindImages(content);
-      if (type === 'music') {
-        try { const result = await PortfolioAPI.get('/api/music/lyrics?id=' + encodeURIComponent(id), { ttl: 600000 }); if (sequence === detailSequence) byId('lyrics-detail').textContent = result.lyrics || 'No lyrics available yet.'; }
-        catch { if (sequence === detailSequence) byId('lyrics-detail').textContent = 'Lyrics could not be loaded. Please reopen the project to retry.'; }
-      }
+    } else {
+      content.innerHTML = videoHeading(item, 'Short film') + videoPlayer(item) + (item.description ? '<p class="detail-description">' + esc(item.description) + '</p>' : '');
+      bindImages(content);
     }
   }
+
   function handleRoute() {
     let path = location.pathname;
     const redirected = new URLSearchParams(location.search).get('path');

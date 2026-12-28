@@ -85,7 +85,13 @@ for (const [path, [title, description]] of Object.entries(pages)) {
   let page = showView(pageMeta(html, title + ' | GenericBR', description, url), category ? 'collection' : path);
   if (category) {
     const projects = catalog.projects.filter(project => project.category === path && !project.showcase);
-    const items = projects.map(project => '<li>' + projectLink(project) + countLabel(project) + '</li>').join('');
+    if (path !== 'games') {
+      const total = catalog.projects.filter(item => item.category === path)
+        .reduce((sum, item) => sum + Number(item.viewCount || 0), 0);
+      page = page.replace('id="collection-views" hidden></p>',
+        'id="collection-views"><strong>' + total.toLocaleString('en-US') + '</strong> total views</p>');
+    }
+    const items = projects.map(project => '<li>' + projectLink(project) + (path === 'music' ? countLabel(project) : '') + '</li>').join('');
     page = page
       .replace('<h1 id="collection-title">Games</h1>', () => '<h1 id="collection-title">' + escapeHtml(title) + '</h1>')
       .replace('<div id="collection-grid" class="work-grid" aria-live="polite"></div>', () =>
