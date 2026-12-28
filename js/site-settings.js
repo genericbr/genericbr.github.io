@@ -86,7 +86,7 @@
       if (renderIcon) {
         ['youtube', 'contact', 'discord', 'email', 'about'].forEach(function (key) {
           var template = document.createElement('template');
-          template.innerHTML = renderIcon(key === 'email' ? 'mail' : key);
+          template.innerHTML = renderIcon(key === 'email' || key === 'contact' ? 'mail' : key);
           iconMap[key] = template.content.firstElementChild;
         });
       }
