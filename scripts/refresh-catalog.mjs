@@ -1,7 +1,8 @@
+import { refreshAvatars } from './channel-avatars.mjs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { fetchCatalog } from './public-catalog.mjs';
 
-const catalog = await fetchCatalog();
+const catalog = await fetchCatalog(refreshAvatars);
 const directory = new URL('../data/', import.meta.url);
 const target = new URL('portfolio.json', directory);
 const temporary = new URL('portfolio.json.tmp', directory);

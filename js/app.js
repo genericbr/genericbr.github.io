@@ -55,7 +55,12 @@
   }
   function bindImages(root) {
     root.querySelectorAll('img').forEach(img => {
-      const failed = () => { img.hidden = true; img.closest('.poster-media,.work-media')?.classList.add('image-unavailable'); };
+      const failed = () => {
+        if (img.dataset.initial) {
+          img.replaceWith(document.createTextNode(img.dataset.initial));
+          return;
+        }
+        img.hidden = true; img.closest('.poster-media,.work-media')?.classList.add('image-unavailable'); };
       img.addEventListener('error', failed, { once: true });
       if (img.complete && img.naturalWidth === 0) failed();
     });
@@ -277,9 +282,12 @@
     const channelUrl = video.channelId
       ? `https://www.youtube.com/channel/${encodeURIComponent(video.channelId)}`
       : `https://www.youtube.com/results?search_query=${encodeURIComponent(video.channelTitle)}`;
-    const avatarContent = safeUrl(video.channelThumbnail)
-      ? `<img src="${esc(safeUrl(video.channelThumbnail))}" alt="${esc(video.channelTitle)}">`
-      : esc((video.channelTitle || '').charAt(0).toUpperCase());
+    const avatarUrl = safeUrl(video.channelThumbnail) ||
+      (/^UC[\w-]{22}$/.test(video.channelId) ? '/images/channels/' + video.channelId + '.jpg' : '');
+    const initial = esc((video.channelTitle || 'YouTube').charAt(0).toUpperCase());
+    const avatarContent = avatarUrl
+      ? '<img src="' + esc(avatarUrl) + '" alt="" referrerpolicy="no-referrer" data-initial="' + initial + '">'
+      : initial;
     dc.innerHTML = `
       <div class="detail-container">
         <div class="detail-player">

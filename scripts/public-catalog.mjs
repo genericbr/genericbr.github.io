@@ -108,7 +108,7 @@ export function makeCatalog(lists, generatedAt = new Date().toISOString()) {
   };
 }
 
-export async function fetchCatalog() {
+export async function fetchCatalog(onMusic) {
   const lists = {};
   // The refresh job uses three sequential public GETs. Crawlers read only the static export.
   for (const [category, path] of Object.entries(paths)) {
@@ -120,5 +120,7 @@ export async function fetchCatalog() {
     if (!response.ok) throw new Error('Public ' + category + ' list returned HTTP ' + response.status);
     lists[category] = await response.json();
   }
-  return makeCatalog(lists);
+  const catalog = makeCatalog(lists);
+  if (onMusic) await onMusic(lists.music);
+  return catalog;
 }
